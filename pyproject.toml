@@ -21,7 +21,8 @@ keywords = [
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Framework :: Django",
-    "Framework :: Django :: 6.1",
+    # Re-add "Framework :: Django :: 6.2" when Django 6.2 is released and
+    # trove-classifiers knows it. Hatchling rejects unknown classifiers.
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
