@@ -135,6 +135,7 @@ class DatabaseFeatures(GISFeatures, BaseDatabaseFeatures):
         "model_fields.test_jsonfield.TestQuerying.test_json_type_casting_with_coalesce",
         # Negating a nullable boolean expression returns True/False instead
         # of NULL: https://code.djangoproject.com/ticket/37520
+        # Tracked by: https://jira.mongodb.org/browse/INTPYTHON-1207
         "expressions.tests.NegatedExpressionTests.test_values_null",
         "expressions.tests.NegatedExpressionTests.test_values_condition_null",
         # CVE-2026-132092 raises ValueError in SQL-only code paths
@@ -144,6 +145,7 @@ class DatabaseFeatures(GISFeatures, BaseDatabaseFeatures):
         "lookup.tests.LookupTests.test_range_lookup_requires_two_values_with_percent_alias",
         # Combinator queries do not apply Meta.ordering that references
         # related fields: https://code.djangoproject.com/ticket/37505
+        # Tracked by: https://jira.mongodb.org/browse/INTPYTHON-1214
         "queries.test_qs_combinators.QuerySetSetOperationTests.test_combined_default_ordering_by_related_fields",
     }
 
