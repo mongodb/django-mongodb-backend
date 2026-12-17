@@ -133,6 +133,20 @@ class DatabaseFeatures(GISFeatures, BaseDatabaseFeatures):
         # This is a bit obscure and might not be supported.
         # https://github.com/django/django/pull/20864
         "model_fields.test_jsonfield.TestQuerying.test_json_type_casting_with_coalesce",
+        # Negating a nullable boolean expression returns True/False instead
+        # of NULL: https://code.djangoproject.com/ticket/37520
+        # Tracked by: https://jira.mongodb.org/browse/INTPYTHON-1207
+        "expressions.tests.NegatedExpressionTests.test_values_null",
+        "expressions.tests.NegatedExpressionTests.test_values_condition_null",
+        # CVE-2026-132092 raises ValueError in SQL-only code paths
+        # (Range.get_rhs_op(), batch_process_rhs()) that the MQL compiler
+        # does not use.
+        "expressions.test_queryset_values.ValuesExpressionsTests.test_values_expression_alias_bilateral_transform_null",
+        "lookup.tests.LookupTests.test_range_lookup_requires_two_values_with_percent_alias",
+        # Combinator queries do not apply Meta.ordering that references
+        # related fields: https://code.djangoproject.com/ticket/37505
+        # Tracked by: https://jira.mongodb.org/browse/INTPYTHON-1214
+        "queries.test_qs_combinators.QuerySetSetOperationTests.test_combined_default_ordering_by_related_fields",
     }
 
     @cached_property
@@ -730,6 +744,7 @@ class DatabaseFeatures(GISFeatures, BaseDatabaseFeatures):
             "apps.tests.QueryPerformingAppTests.test_query_many_default_database_using_cursor",
             "apps.tests.QueryPerformingAppTests.test_query_many_other_database_using_cursor",
             "backends.tests.BackendTestCase.test_cursor_executemany",
+            "backends.tests.BackendTestCase.test_cursor_executemany_mixed_length_strings",
             "backends.tests.BackendTestCase.test_cursor_executemany_with_empty_params_list",
             "backends.tests.BackendTestCase.test_cursor_executemany_with_iterator",
         },
