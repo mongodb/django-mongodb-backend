@@ -415,7 +415,10 @@ class SliceTransform(Transform):
 
     def as_mql_expr(self, compiler, connection):
         lhs_mql = process_lhs(self, compiler, connection, as_expr=True)
-        return {"$slice": [lhs_mql, self.start, self.end]}
+        n = self.end - self.start
+        if n <= 0:
+            return {"$cond": {"if": {"$isArray": lhs_mql}, "then": [], "else": None}}
+        return {"$slice": [lhs_mql, self.start, n]}
 
 
 class SliceTransformFactory:

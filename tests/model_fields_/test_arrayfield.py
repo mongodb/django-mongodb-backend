@@ -9,7 +9,7 @@ from django.core import checks, exceptions, serializers, validators
 from django.core.exceptions import FieldError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, models
-from django.db.models.expressions import Exists, OuterRef, Value
+from django.db.models.expressions import Col, Exists, OuterRef, Value
 from django.db.models.functions import Upper
 from django.test import (
     SimpleTestCase,
@@ -112,6 +112,25 @@ class BasicTests(SimpleTestCase):
         field = ArrayFieldSubclass()
         _, path, _, _ = field.deconstruct()
         self.assertEqual(path, "model_fields_.models.ArrayFieldSubclass")
+
+    def test_slice_transform_mql(self):
+        field = NullableIntegerArrayModel._meta.get_field("field")
+        col = Col(NullableIntegerArrayModel._meta.db_table, field)
+        compiler = NullableIntegerArrayModel.objects.all().query.get_compiler(using="default")
+        compiler.setup_query()
+
+        tests = [
+            ("0_1", {"$slice": ["$field", 0, 1]}),
+            ("0_2", {"$slice": ["$field", 0, 2]}),
+            ("1_2", {"$slice": ["$field", 1, 1]}),
+            ("1_3", {"$slice": ["$field", 1, 2]}),
+            ("2_2", {"$cond": {"if": {"$isArray": "$field"}, "then": [], "else": None}}),
+            ("3_1", {"$cond": {"if": {"$isArray": "$field"}, "then": [], "else": None}}),
+        ]
+        for lookup, expected in tests:
+            with self.subTest(lookup=lookup):
+                transform = field.get_transform(lookup)(col)
+                self.assertEqual(transform.as_mql_expr(compiler, connection), expected)
 
 
 class SaveLoadTests(TestCase):
@@ -739,6 +758,22 @@ class QueryingTests(MongoTestCaseMixin, TestCase):
             NullableIntegerArrayModel.objects.filter(field__0_2=[2, 3]), self.objs[2:3]
         )
 
+        self.assertSequenceEqual(
+            NullableIntegerArrayModel.objects.filter(field__1_2=[30]), self.objs[3:4]
+        )
+
+        self.assertSequenceEqual(
+            NullableIntegerArrayModel.objects.filter(field__1_3=[30, 40]), self.objs[3:4]
+        )
+
+        self.assertSequenceEqual(
+            NullableIntegerArrayModel.objects.filter(field__2_2=[]), self.objs[0:4]
+        )
+
+        self.assertSequenceEqual(
+            NullableIntegerArrayModel.objects.filter(field__2_1=[]), self.objs[0:4]
+        )
+
     def test_order_by_index(self):
         more_objs = (
             NullableIntegerArrayModel.objects.create(field=[1, 637]),
@@ -770,10 +805,20 @@ class QueryingTests(MongoTestCaseMixin, TestCase):
     def test_slice_annotation(self):
         qs = NullableIntegerArrayModel.objects.annotate(
             first_two=models.F("field__0_2"),
+            second_only=models.F("field__1_2"),
+            empty_slice=models.F("field__2_2"),
         )
         self.assertCountEqual(
             qs.values_list("first_two", flat=True),
             [None, [1], [2], [2, 3], [20, 30]],
+        )
+        self.assertCountEqual(
+            qs.values_list("second_only", flat=True),
+            [None, [], [], [3], [30]],
+        )
+        self.assertCountEqual(
+            qs.values_list("empty_slice", flat=True),
+            [None, [], [], [], []],
         )
 
     def test_usage_in_subquery(self):

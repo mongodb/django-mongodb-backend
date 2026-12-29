@@ -23,6 +23,10 @@ Bug fixes
 - Indexes that earlier versions skipped aren't retroactively created by
   already-applied ``AddIndex`` migrations: create a new migration or add the
   index manually on upgraded deployments.
+- Fixed ``ArrayField`` slice transforms (e.g. ``field__1_3``) passing the end
+  index instead of the element count ``end - start`` to MongoDB's ``$slice``
+  operator, and returning an empty list (preserving ``None``) when
+  ``end <= start``.
 
 6.1.0
 =====
